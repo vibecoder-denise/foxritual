@@ -26,7 +26,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "vite --port 5000 --strictPort"
+args = "vite --port 5000 --strictPort --host"
 waitForPort = 5000
 
 [[ports]]
