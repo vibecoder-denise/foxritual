@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { getWorkoutLogs, calcStreak, getRank } from '../lib/storage'
+import { getWorkoutLogs, calcStreak } from '../lib/storage'
+import { getRank } from '../lib/ranks'
 
 export function useStreak() {
   const workoutLogs = getWorkoutLogs()

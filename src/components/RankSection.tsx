@@ -1,17 +1,8 @@
-import React from 'react'
 import { Check } from 'lucide-react'
-
-const MILESTONES = [
-  { title: 'Новичок', need: 0 },
-  { title: 'Начинающая', need: 3 },
-  { title: 'Любительница ритуалов', need: 7 },
-  { title: 'Девушка дисциплины', need: 14 },
-  { title: 'Богиня ритуалов', need: 21 },
-  { title: 'Лисичка Фокс', need: 30 },
-]
+import { MILESTONES, type Rank } from '../lib/ranks'
 
 interface Props {
-  rank: any
+  rank: Rank
   totalWorkouts: number
 }
 

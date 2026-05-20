@@ -5,7 +5,6 @@ import { useHabits } from '../hooks/useHabits'
 import { useStreak } from '../hooks/useStreak'
 import { HABITS } from '../data/habits'
 import { workouts } from '../data/workouts'
-import { getWorkoutLogs } from '../lib/storage'
 
 function TodayProgress({ checkedCount }: { checkedCount: number }) {
   const { rank } = useStreak()
@@ -41,9 +40,7 @@ function TodayProgress({ checkedCount }: { checkedCount: number }) {
   )
 }
 
-function TodayWorkout({ navigate }: { navigate: any }) {
-  const workoutLogs = getWorkoutLogs()
-  const completedDays = workoutLogs.length
+function TodayWorkout({ navigate, completedDays }: { navigate: any; completedDays: number }) {
   const nextDay = completedDays < 30 ? completedDays + 1 : 30
   const workout = workouts[nextDay - 1]
 
@@ -67,7 +64,7 @@ function TodayWorkout({ navigate }: { navigate: any }) {
   )
 }
 
-function QuickLinks({ navigate, checkedCount, streak }: any) {
+function QuickLinks({ navigate, checkedCount, streak }: { navigate: any; checkedCount: number; streak: number }) {
   const links = [
     { label: 'Планер', icon: CalendarDays, subtext: `${checkedCount} ритуалов`, path: '/planner' },
     { label: 'Дневник', icon: BookOpen, subtext: 'Настроение', path: '/diary' },
@@ -91,7 +88,7 @@ function QuickLinks({ navigate, checkedCount, streak }: any) {
 export default function Home() {
   const navigate = useNavigate()
   const { checkedCount } = useHabits()
-  const { streak } = useStreak()
+  const { streak, totalWorkouts } = useStreak()
 
   return (
     <div className="px-5 pt-6 pb-4 max-w-lg mx-auto">
@@ -101,7 +98,7 @@ export default function Home() {
       </div>
 
       <TodayProgress checkedCount={checkedCount} />
-      <TodayWorkout navigate={navigate} />
+      <TodayWorkout navigate={navigate} completedDays={totalWorkouts} />
       <QuickLinks navigate={navigate} checkedCount={checkedCount} streak={streak} />
 
       <GlassCard>

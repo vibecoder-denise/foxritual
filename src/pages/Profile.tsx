@@ -1,10 +1,11 @@
-import { useState, useMemo } from 'react'
-import { getProfile, setProfile, getHabitLogs, getDiaryEntries } from '../lib/storage'
+import { useState } from 'react'
+import { getProfile, setProfile } from '../lib/storage'
 import { Flame, Trophy, Calendar, Heart, Music, Edit3, Check, X } from 'lucide-react'
 import GlassCard from '../components/GlassCard'
 import StatCard from '../components/StatCard'
 import RankSection from '../components/RankSection'
 import { useStreak } from '../hooks/useStreak'
+import { useProfileStats } from '../hooks/useProfileStats'
 
 function ProfileHeader({ profile, setProfileState }: any) {
   const [editing, setEditing] = useState(false)
@@ -57,13 +58,7 @@ function ProfileHeader({ profile, setProfileState }: any) {
 export default function Profile() {
   const [profile, setProfileState] = useState(getProfile)
   const { streak, totalWorkouts, rank } = useStreak()
-
-  const stats = useMemo(() => {
-    const habitLogs = getHabitLogs()
-    const diaryEntries = getDiaryEntries()
-    const totalHabits = Object.values(habitLogs).reduce((sum, day) => sum + Object.values(day).filter(Boolean).length, 0)
-    return { totalHabits, totalDiaries: Object.keys(diaryEntries).length }
-  }, [])
+  const stats = useProfileStats()
 
   return (
     <div className="px-5 pt-6 pb-4 max-w-lg mx-auto">

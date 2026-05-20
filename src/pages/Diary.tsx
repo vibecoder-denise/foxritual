@@ -1,14 +1,12 @@
-import { useState, useCallback, useMemo } from 'react'
-import { getDiaryEntries, setDiaryEntry, getTodayKey } from '../lib/storage'
-import type { DiaryEntry } from '../lib/storage'
+import { useState, useCallback } from 'react'
+import { useDiary } from '../hooks/useDiary'
+import { type DiaryEntry } from '../lib/storage'
 import { Zap } from 'lucide-react'
 import GlassCard from '../components/GlassCard'
 import MoodSelector from '../components/MoodSelector'
 
 export default function Diary() {
-  const today = getTodayKey()
-  const entries = getDiaryEntries()
-  const existing = entries[today]
+  const { today, existing, recentEntries, save } = useDiary()
 
   const [moodEmoji, setMoodEmoji] = useState(existing?.moodEmoji || '')
   const [moodScore, setMoodScore] = useState(existing?.moodScore || 3)
@@ -19,14 +17,9 @@ export default function Diary() {
 
   const handleSave = useCallback(() => {
     const entry: DiaryEntry = { date: today, moodEmoji, moodScore, noteBefore, noteAfter, workoutDone }
-    setDiaryEntry(entry)
+    save(entry)
     setSaved(true)
-  }, [today, moodEmoji, moodScore, noteBefore, noteAfter, workoutDone])
-
-  const recentEntries = useMemo(
-    () => Object.values(entries).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7),
-    [entries]
-  )
+  }, [today, moodEmoji, moodScore, noteBefore, noteAfter, workoutDone, save])
 
   return (
     <div className="px-5 pt-6 pb-4 max-w-lg mx-auto">

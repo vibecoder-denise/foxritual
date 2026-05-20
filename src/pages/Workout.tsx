@@ -1,106 +1,29 @@
 import { useState, useCallback } from 'react'
 import { workouts } from '../data/workouts'
-import { getWorkoutLogs, addWorkoutLog } from '../lib/storage'
-import { Play, Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useWorkoutLogs } from '../hooks/useWorkoutLogs'
+import { Check } from 'lucide-react'
 import GlassCard from '../components/GlassCard'
 import DurationPicker from '../components/DurationPicker'
-import { useStreak } from '../hooks/useStreak'
-
-function DaySelector({ day, level, onPrev, onNext }: any) {
-  return (
-    <div className="flex items-center justify-between mb-4">
-      <button onClick={onPrev} className="p-2 rounded-full hover:bg-latte-300/30 transition-colors">
-        <ChevronLeft size={20} className="text-chocolate-800" />
-      </button>
-      <div className="text-center">
-        <p className="text-3xl font-serif text-chocolate-900">День {day}</p>
-        <p className="text-xs text-latte-600 font-light">{level}</p>
-      </div>
-      <button onClick={onNext} className="p-2 rounded-full hover:bg-latte-300/30 transition-colors">
-        <ChevronRight size={20} className="text-chocolate-800" />
-      </button>
-    </div>
-  )
-}
-
-function VideoArea({ showVideo, title, duration, onStart }: any) {
-  if (!showVideo) {
-    return (
-      <button
-        onClick={onStart}
-        className="w-full py-3 rounded-2xl bg-chocolate-800 text-cream-50 text-sm font-medium flex items-center justify-center gap-2 hover:bg-chocolate-700 transition-colors mb-4"
-      >
-        <Play size={16} />
-        Начать тренировку
-      </button>
-    )
-  }
-
-  return (
-    <div className="rounded-2xl overflow-hidden bg-chocolate-900/5 aspect-video flex items-center justify-center mb-4">
-      <div className="text-center p-6">
-        <div className="w-16 h-16 rounded-full bg-chocolate-800/10 flex items-center justify-center mx-auto mb-3">
-          <Play size={28} className="text-chocolate-800 ml-1" />
-        </div>
-        <p className="text-sm text-chocolate-900 font-medium">Видео: {title}</p>
-        <p className="text-xs text-latte-600 font-light mt-1">{duration} минут</p>
-        <p className="text-[10px] text-latte-600 mt-2">Демо-режим. Подключите VK Видео / Rutube</p>
-      </div>
-    </div>
-  )
-}
-
-function ProgressGrid({ logs, selectedDay, onSelectDay }: any) {
-  const { streak } = useStreak()
-
-  return (
-    <GlassCard className="rounded-4xl p-5">
-      <h3 className="text-base font-serif text-chocolate-900 mb-3">Прогресс</h3>
-      <div className="grid grid-cols-10 gap-1.5">
-        {workouts.map(w => {
-          const done = logs.some((l: any) => l.day === w.day)
-          const isCurrent = w.day === selectedDay
-          return (
-            <button
-              key={w.day}
-              onClick={() => onSelectDay(w.day)}
-              className={`w-full aspect-square rounded-lg text-[9px] flex items-center justify-center transition-all duration-200 ${
-                done
-                  ? 'bg-chocolate-800 text-cream-50'
-                  : isCurrent
-                  ? 'bg-gold-300/50 text-chocolate-900 ring-1 ring-chocolate-800'
-                  : 'bg-latte-300/30 text-latte-600'
-              }`}
-            >
-              {w.day}
-            </button>
-          )
-        })}
-      </div>
-      <div className="flex items-center justify-between mt-3 text-xs text-latte-600">
-        <span>{logs.length}/30 выполнено</span>
-        <span>Серия: {streak} дн.</span>
-      </div>
-    </GlassCard>
-  )
-}
+import DaySelector from '../components/DaySelector'
+import VideoArea from '../components/VideoArea'
+import ProgressGrid from '../components/ProgressGrid'
 
 export default function Workout() {
-  const [selectedDay, setSelectedDay] = useState(() => {
-    const logs = getWorkoutLogs()
-    return logs.length < 30 ? logs.length + 1 : 30
-  })
+  const { logs, addLog } = useWorkoutLogs()
+
+  const [selectedDay, setSelectedDay] = useState(() =>
+    logs.length < 30 ? logs.length + 1 : 30
+  )
   const [duration, setDuration] = useState<10 | 20 | 30>(20)
   const [showVideo, setShowVideo] = useState(false)
-  const [completed, setCompleted] = useState(() => getWorkoutLogs().some(l => l.day === selectedDay))
+  const [completed, setCompleted] = useState(() => logs.some(l => l.day === selectedDay))
 
-  const logs = getWorkoutLogs()
   const workout = workouts[selectedDay - 1]
 
   const handleComplete = useCallback(() => {
-    addWorkoutLog({ day: selectedDay, duration, completedAt: new Date().toISOString() })
+    addLog({ day: selectedDay, duration, completedAt: new Date().toISOString() })
     setCompleted(true)
-  }, [selectedDay, duration])
+  }, [selectedDay, duration, addLog])
 
   const handleSelectDay = useCallback((day: number) => {
     setSelectedDay(day)
@@ -132,7 +55,12 @@ export default function Workout() {
 
         <DurationPicker duration={duration} onChange={setDuration} />
 
-        <VideoArea showVideo={showVideo} title={workout.title} duration={duration} onStart={() => setShowVideo(true)} />
+        <VideoArea
+          showVideo={showVideo}
+          title={workout.title}
+          duration={duration}
+          onStart={() => setShowVideo(true)}
+        />
 
         {completed ? (
           <div className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-khaki-100 text-khaki-700">
