@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'fs'
-import { join, relative } from 'path'
+import { join, relative, basename } from 'path'
 
 const ROOT = new URL('..', import.meta.url).pathname
 const SRC = join(ROOT, 'src')
@@ -9,6 +9,12 @@ const RULES = {
   MAX_FUNCTION_LINES: 20,
   MAX_PROPS: 5,
   FORBIDDEN_STORAGE_IMPORTS: ['components', 'pages'],
+  NAMING: {
+    components: { pattern: /^[A-Z][A-Za-z0-9]+\.tsx$/, label: 'PascalCase.tsx' },
+    pages:      { pattern: /^[A-Z][A-Za-z0-9]+\.tsx$/, label: 'PascalCase.tsx' },
+    hooks:      { pattern: /^use[A-Z][A-Za-z0-9]+\.ts$/, label: 'usePascalCase.ts' },
+    lib:        { pattern: /^[a-z][A-Za-z0-9]+\.ts$/, label: 'camelCase.ts' },
+  },
 }
 
 const STORAGE_PATTERN = /from ['"]\.\.?\/(lib\/storage|lib\/ranks)['"]/
@@ -42,6 +48,17 @@ function isJsxFunction(bodyLines) {
   return bodyLines.some(l => JSX_PATTERN.test(l))
 }
 
+function checkNaming(rel) {
+  for (const [folder, rule] of Object.entries(RULES.NAMING)) {
+    if (!rel.includes(`/src/${folder}/`)) continue
+    const name = basename(rel)
+    if (!rule.pattern.test(name)) {
+      return `Имя файла \`${name}\` не соответствует формату ${rule.label} для папки ${folder}/`
+    }
+  }
+  return null
+}
+
 function getLongFunctions(content) {
   const lines = content.split('\n')
   const results = []
@@ -64,14 +81,9 @@ function getLongFunctions(content) {
       }
       if (l.trim()) bodyLines.push(l)
       if (depth === 0 && bodyLines.length > 1) {
-        const isComponent = isJsxFunction(bodyLines)
-        if (!isComponent && bodyLines.length > RULES.MAX_FUNCTION_LINES) {
+        if (!isJsxFunction(bodyLines) && bodyLines.length > RULES.MAX_FUNCTION_LINES) {
           const name = line.match(/function\s+(\w+)/) || line.match(/(?:const|let)\s+(\w+)/)
-          results.push({
-            line: start + 1,
-            name: name ? name[1] : '(anonymous)',
-            lines: bodyLines.length,
-          })
+          results.push({ line: start + 1, name: name ? name[1] : '(anonymous)', lines: bodyLines.length })
         }
         i = j
         break
@@ -105,32 +117,34 @@ const passed = []
 for (const file of files) {
   const rel = relative(ROOT, file)
   const content = readFileSync(file, 'utf8')
-  const lines = countLines(content)
-  const props = getPropCount(content)
-  const effects = getUseEffectCount(content)
-  const isUIFile = RULES.FORBIDDEN_STORAGE_IMPORTS.some(d => rel.includes(`/src/${d}/`))
-  const longFns = getLongFunctions(content)
   const fileViolations = []
 
+  const namingError = checkNaming(rel)
+  if (namingError) fileViolations.push(namingError)
+
+  const lines = countLines(content)
   if (lines > RULES.MAX_COMPONENT_LINES) {
     fileViolations.push(`Строк в файле: ${lines} (лимит ${RULES.MAX_COMPONENT_LINES})`)
   }
 
+  const props = getPropCount(content)
   if (props > RULES.MAX_PROPS) {
     fileViolations.push(`Пропсов: ${props} (лимит ${RULES.MAX_PROPS})`)
   }
 
+  const isUIFile = RULES.FORBIDDEN_STORAGE_IMPORTS.some(d => rel.includes(`/src/${d}/`))
   if (isUIFile && hasStorageImport(content)) {
     fileViolations.push(`Прямой импорт storage/ranks в UI-файле`)
   }
 
+  const effects = getUseEffectCount(content)
   if (effects > 1) {
     fileViolations.push(`useEffect x${effects} — вынеси в отдельные хуки`)
   }
 
-  for (const fn of longFns) {
+  for (const fn of getLongFunctions(content)) {
     fileViolations.push(
-      `Функция \`${fn.name}\` (строка ${fn.line}): ${fn.lines} строк (лимит ${RULES.MAX_FUNCTION_LINES}) — разбей на меньшие`
+      `Функция \`${fn.name}\` (строка ${fn.line}): ${fn.lines} строк (лимит ${RULES.MAX_FUNCTION_LINES})`
     )
   }
 
@@ -138,12 +152,8 @@ for (const file of files) {
   else passed.push({ file: rel, lines })
 }
 
-const R = '\x1b[0m'
-const RED = '\x1b[31m'
-const GREEN = '\x1b[32m'
-const YELLOW = '\x1b[33m'
-const BOLD = '\x1b[1m'
-const DIM = '\x1b[2m'
+const R = '\x1b[0m', RED = '\x1b[31m', GREEN = '\x1b[32m'
+const YELLOW = '\x1b[33m', BOLD = '\x1b[1m', DIM = '\x1b[2m'
 
 console.log(`\n${BOLD}=== Проверка по AGENTS.md ===${R}\n`)
 
@@ -153,9 +163,7 @@ if (violations.length === 0) {
   console.log(`${RED}${BOLD}Нарушения (${violations.length} файлов):${R}\n`)
   for (const { file, issues } of violations) {
     console.log(`  ${YELLOW}${BOLD}${file}${R}`)
-    for (const issue of issues) {
-      console.log(`    ${RED}✗${R} ${issue}`)
-    }
+    for (const issue of issues) console.log(`    ${RED}✗${R} ${issue}`)
     console.log()
   }
 }
@@ -166,5 +174,4 @@ for (const { file, lines } of passed) {
 }
 
 console.log(`\n${BOLD}Итого:${R} ${GREEN}${passed.length} OK${R}  ${violations.length > 0 ? RED : GREEN}${violations.length} нарушений${R}\n`)
-
 process.exit(violations.length > 0 ? 1 : 0)
