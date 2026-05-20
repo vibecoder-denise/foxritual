@@ -5,7 +5,8 @@ const ROOT = new URL('..', import.meta.url).pathname
 const SRC = join(ROOT, 'src')
 
 const RULES = {
-  MAX_LINES: 150,
+  MAX_COMPONENT_LINES: 150,
+  MAX_FUNCTION_LINES: 20,
   MAX_PROPS: 5,
   FORBIDDEN_STORAGE_IMPORTS: ['components', 'pages'],
 }
@@ -13,9 +14,8 @@ const RULES = {
 const STORAGE_PATTERN = /from ['"]\.\.?\/(lib\/storage|lib\/ranks)['"]/
 const PROPS_PATTERN = /interface Props\s*\{([^}]+)\}/s
 const USE_EFFECT_PATTERN = /useEffect\s*\(/g
-
-let violations = []
-let passed = []
+const FN_START_PATTERN = /^\s*(export\s+)?(default\s+)?(async\s+)?function\s+\w+|^\s*(export\s+)?(const|let)\s+\w+\s*=\s*(async\s+)?(\([^)]*\)|[\w]+)\s*=>/
+const JSX_PATTERN = /<[A-Z][A-Za-z]*|<[a-z]+(?: |\/?>)|\breturn\s*\(/
 
 function countLines(content) {
   return content.split('\n').filter(l => l.trim()).length
@@ -24,8 +24,10 @@ function countLines(content) {
 function getPropCount(content) {
   const match = content.match(PROPS_PATTERN)
   if (!match) return 0
-  const body = match[1]
-  return body.split('\n').filter(l => l.trim() && !l.trim().startsWith('//') && l.includes(':')).length
+  return match[1]
+    .split('\n')
+    .filter(l => l.trim() && !l.trim().startsWith('//') && l.includes(':'))
+    .length
 }
 
 function getUseEffectCount(content) {
@@ -36,13 +38,55 @@ function hasStorageImport(content) {
   return STORAGE_PATTERN.test(content)
 }
 
+function isJsxFunction(bodyLines) {
+  return bodyLines.some(l => JSX_PATTERN.test(l))
+}
+
+function getLongFunctions(content) {
+  const lines = content.split('\n')
+  const results = []
+  let i = 0
+
+  while (i < lines.length) {
+    const line = lines[i]
+    if (!FN_START_PATTERN.test(line)) { i++; continue }
+    if (line.indexOf('{') === -1) { i++; continue }
+
+    let depth = 0
+    const start = i
+    const bodyLines = []
+
+    for (let j = i; j < lines.length; j++) {
+      const l = lines[j]
+      for (const ch of l) {
+        if (ch === '{') depth++
+        else if (ch === '}') depth--
+      }
+      if (l.trim()) bodyLines.push(l)
+      if (depth === 0 && bodyLines.length > 1) {
+        const isComponent = isJsxFunction(bodyLines)
+        if (!isComponent && bodyLines.length > RULES.MAX_FUNCTION_LINES) {
+          const name = line.match(/function\s+(\w+)/) || line.match(/(?:const|let)\s+(\w+)/)
+          results.push({
+            line: start + 1,
+            name: name ? name[1] : '(anonymous)',
+            lines: bodyLines.length,
+          })
+        }
+        i = j
+        break
+      }
+    }
+    i++
+  }
+  return results
+}
+
 function walk(dir) {
-  const entries = readdirSync(dir)
   const files = []
-  for (const name of entries) {
+  for (const name of readdirSync(dir)) {
     const full = join(dir, name)
-    const stat = statSync(full)
-    if (stat.isDirectory()) files.push(...walk(full))
+    if (statSync(full).isDirectory()) files.push(...walk(full))
     else if (name.endsWith('.tsx') || name.endsWith('.ts')) files.push(full)
   }
   return files
@@ -55,17 +99,21 @@ const files = walk(SRC).filter(f =>
   !f.endsWith('.d.ts')
 )
 
+const violations = []
+const passed = []
+
 for (const file of files) {
   const rel = relative(ROOT, file)
   const content = readFileSync(file, 'utf8')
   const lines = countLines(content)
   const props = getPropCount(content)
   const effects = getUseEffectCount(content)
-  const isUIFile = RULES.FORBIDDEN_STORAGE_IMPORTS.some(dir => rel.includes(`/src/${dir}/`))
+  const isUIFile = RULES.FORBIDDEN_STORAGE_IMPORTS.some(d => rel.includes(`/src/${d}/`))
+  const longFns = getLongFunctions(content)
   const fileViolations = []
 
-  if (lines > RULES.MAX_LINES) {
-    fileViolations.push(`Строк: ${lines} (лимит ${RULES.MAX_LINES})`)
+  if (lines > RULES.MAX_COMPONENT_LINES) {
+    fileViolations.push(`Строк в файле: ${lines} (лимит ${RULES.MAX_COMPONENT_LINES})`)
   }
 
   if (props > RULES.MAX_PROPS) {
@@ -77,43 +125,46 @@ for (const file of files) {
   }
 
   if (effects > 1) {
-    fileViolations.push(`useEffect x${effects} — возможно нарушение принципа одной ответственности`)
+    fileViolations.push(`useEffect x${effects} — вынеси в отдельные хуки`)
   }
 
-  if (fileViolations.length > 0) {
-    violations.push({ file: rel, issues: fileViolations })
-  } else {
-    passed.push({ file: rel, lines, props, effects })
+  for (const fn of longFns) {
+    fileViolations.push(
+      `Функция \`${fn.name}\` (строка ${fn.line}): ${fn.lines} строк (лимит ${RULES.MAX_FUNCTION_LINES}) — разбей на меньшие`
+    )
   }
+
+  if (fileViolations.length > 0) violations.push({ file: rel, issues: fileViolations })
+  else passed.push({ file: rel, lines })
 }
 
-const RESET = '\x1b[0m'
+const R = '\x1b[0m'
 const RED = '\x1b[31m'
 const GREEN = '\x1b[32m'
 const YELLOW = '\x1b[33m'
 const BOLD = '\x1b[1m'
 const DIM = '\x1b[2m'
 
-console.log(`\n${BOLD}=== Проверка по AGENTS.md ===${RESET}\n`)
+console.log(`\n${BOLD}=== Проверка по AGENTS.md ===${R}\n`)
 
 if (violations.length === 0) {
-  console.log(`${GREEN}${BOLD}Нарушений не найдено. Все правила соблюдены.${RESET}\n`)
+  console.log(`${GREEN}${BOLD}Нарушений не найдено. Все правила соблюдены.${R}\n`)
 } else {
-  console.log(`${RED}${BOLD}Нарушения (${violations.length} файлов):${RESET}\n`)
+  console.log(`${RED}${BOLD}Нарушения (${violations.length} файлов):${R}\n`)
   for (const { file, issues } of violations) {
-    console.log(`  ${YELLOW}${BOLD}${file}${RESET}`)
+    console.log(`  ${YELLOW}${BOLD}${file}${R}`)
     for (const issue of issues) {
-      console.log(`    ${RED}✗${RESET} ${issue}`)
+      console.log(`    ${RED}✗${R} ${issue}`)
     }
     console.log()
   }
 }
 
-console.log(`${GREEN}${BOLD}Без нарушений (${passed.length} файлов):${RESET}`)
+console.log(`${GREEN}${BOLD}Без нарушений (${passed.length} файлов):${R}`)
 for (const { file, lines } of passed) {
-  console.log(`  ${GREEN}✓${RESET} ${DIM}${file}${RESET} ${DIM}(${lines} строк)${RESET}`)
+  console.log(`  ${GREEN}✓${R} ${DIM}${file}${R} ${DIM}(${lines} строк)${R}`)
 }
 
-console.log(`\n${BOLD}Итого:${RESET} ${GREEN}${passed.length} OK${RESET}  ${violations.length > 0 ? RED : GREEN}${violations.length} нарушений${RESET}\n`)
+console.log(`\n${BOLD}Итого:${R} ${GREEN}${passed.length} OK${R}  ${violations.length > 0 ? RED : GREEN}${violations.length} нарушений${R}\n`)
 
 process.exit(violations.length > 0 ? 1 : 0)
