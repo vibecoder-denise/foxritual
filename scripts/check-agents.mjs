@@ -17,11 +17,12 @@ const RULES = {
   },
 }
 
-const STORAGE_PATTERN = /from ['"]\.\.?\/(lib\/storage|lib\/ranks)['"]/
-const PROPS_PATTERN = /interface Props\s*\{([^}]+)\}/s
+const STORAGE_PATTERN  = /from ['"]\.\.?\/(lib\/storage|lib\/ranks)['"]/
+const PROPS_PATTERN    = /interface Props\s*\{([^}]+)\}/s
 const USE_EFFECT_PATTERN = /useEffect\s*\(/g
 const FN_START_PATTERN = /^\s*(export\s+)?(default\s+)?(async\s+)?function\s+\w+|^\s*(export\s+)?(const|let)\s+\w+\s*=\s*(async\s+)?(\([^)]*\)|[\w]+)\s*=>/
-const JSX_PATTERN = /<[A-Z][A-Za-z]*|<[a-z]+(?: |\/?>)|\breturn\s*\(/
+const JSX_PATTERN      = /<[A-Z][A-Za-z]*|<[a-z]+(?: |\/?>)|\breturn\s*\(/
+const ANY_PATTERN      = /:\s*any\b|<any[,> ]|\bas\s+any\b/
 
 function countLines(content) {
   return content.split('\n').filter(l => l.trim()).length
@@ -57,6 +58,17 @@ function checkNaming(rel) {
     }
   }
   return null
+}
+
+function getAnyUsages(content) {
+  const results = []
+  content.split('\n').forEach((raw, i) => {
+    const trimmed = raw.trim()
+    if (trimmed.startsWith('//') || trimmed.startsWith('*')) return
+    const stripped = trimmed.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, '""')
+    if (ANY_PATTERN.test(stripped)) results.push(i + 1)
+  })
+  return results
 }
 
 function getLongFunctions(content) {
@@ -145,6 +157,13 @@ for (const file of files) {
   for (const fn of getLongFunctions(content)) {
     fileViolations.push(
       `Функция \`${fn.name}\` (строка ${fn.line}): ${fn.lines} строк (лимит ${RULES.MAX_FUNCTION_LINES})`
+    )
+  }
+
+  const anyLines = getAnyUsages(content)
+  if (anyLines.length > 0) {
+    fileViolations.push(
+      `Тип \`any\` на строках: ${anyLines.join(', ')} — замени на конкретный тип`
     )
   }
 

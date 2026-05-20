@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { Dumbbell, CalendarDays, BookOpen, Utensils, Sparkles, Music } from 'lucide-react'
 import GlassCard from '../components/GlassCard'
 import { useHabits } from '../hooks/useHabits'
@@ -40,7 +40,7 @@ function TodayProgress({ checkedCount }: { checkedCount: number }) {
   )
 }
 
-function TodayWorkout({ navigate, completedDays }: { navigate: any; completedDays: number }) {
+function TodayWorkout({ navigate, completedDays }: { navigate: NavigateFunction; completedDays: number }) {
   const nextDay = completedDays < 30 ? completedDays + 1 : 30
   const workout = workouts[nextDay - 1]
 
@@ -64,7 +64,7 @@ function TodayWorkout({ navigate, completedDays }: { navigate: any; completedDay
   )
 }
 
-function QuickLinks({ navigate, checkedCount, streak }: { navigate: any; checkedCount: number; streak: number }) {
+function QuickLinks({ navigate, checkedCount, streak }: { navigate: NavigateFunction; checkedCount: number; streak: number }) {
   const links = [
     { label: 'Планер', icon: CalendarDays, subtext: `${checkedCount} ритуалов`, path: '/planner' },
     { label: 'Дневник', icon: BookOpen, subtext: 'Настроение', path: '/diary' },

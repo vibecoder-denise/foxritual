@@ -8,7 +8,7 @@ import FilterTabs from '../components/FilterTabs'
 const CATEGORIES = ['все', 'завтрак', 'смузи', 'обед', 'десерт', 'перекус'] as const
 const ORIGINS = ['все', 'русская', 'адаптировано'] as const
 
-function RecipeCard({ recipe, expanded, onToggle }: any) {
+function RecipeCard({ recipe, expanded, onToggle }: { recipe: Recipe; expanded: boolean; onToggle: () => void }) {
   return (
     <GlassCard className="rounded-4xl overflow-hidden">
       <button onClick={onToggle} className="w-full text-left">

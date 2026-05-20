@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { getProfile, setProfile } from '../lib/storage'
+import { useState, type Dispatch, type SetStateAction } from 'react'
+import { getProfile, setProfile, type UserProfile } from '../lib/storage'
 import { Flame, Trophy, Calendar, Heart, Music, Edit3, Check, X } from 'lucide-react'
 import GlassCard from '../components/GlassCard'
 import StatCard from '../components/StatCard'
@@ -7,7 +7,7 @@ import RankSection from '../components/RankSection'
 import { useStreak } from '../hooks/useStreak'
 import { useProfileStats } from '../hooks/useProfileStats'
 
-function ProfileHeader({ profile, setProfileState }: any) {
+function ProfileHeader({ profile, setProfileState }: { profile: UserProfile; setProfileState: Dispatch<SetStateAction<UserProfile>> }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(profile.name)
   const { rank } = useStreak()
