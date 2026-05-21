@@ -7,5 +7,6 @@ export default defineConfig({
     host: true,
     port: 5000,
     strictPort: true,
+    allowedHosts: true,
   },
 })
