@@ -104,4 +104,13 @@ export function setProfile(p: UserProfile): void {
   lsSet('profile', p)
 }
 
+export function resetProgress(): void {
+  lsSet('workouts', [])
+  lsSet('habits', {})
+  lsSet('diary', {})
+  lsSet('streak', 0)
+  const profile = getProfile()
+  lsSet('profile', { ...profile, createdAt: new Date().toISOString() })
+}
+
 export { getRank } from './ranks'

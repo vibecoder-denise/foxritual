@@ -1,9 +1,10 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
-import { getProfile, setProfile, type UserProfile } from '../lib/storage'
-import { Flame, Trophy, Calendar, Heart, Music, Edit3, Check, X } from 'lucide-react'
+import { getProfile, setProfile, resetProgress, type UserProfile } from '../lib/storage'
+import { Flame, Trophy, Calendar, Heart, Music, Edit3, Check, X, RotateCcw } from 'lucide-react'
 import GlassCard from '../components/GlassCard'
 import StatCard from '../components/StatCard'
 import RankSection from '../components/RankSection'
+import ResetConfirm from '../components/ResetConfirm'
 import { useStreak } from '../hooks/useStreak'
 import { useProfileStats } from '../hooks/useProfileStats'
 
@@ -57,8 +58,15 @@ function ProfileHeader({ profile, setProfileState }: { profile: UserProfile; set
 
 export default function Profile() {
   const [profile, setProfileState] = useState(getProfile)
+  const [showReset, setShowReset] = useState(false)
   const { streak, totalWorkouts, rank } = useStreak()
   const stats = useProfileStats()
+
+  function handleReset() {
+    resetProgress()
+    setShowReset(false)
+    window.location.reload()
+  }
 
   return (
     <div className="px-5 pt-6 pb-4 max-w-lg mx-auto">
@@ -75,7 +83,7 @@ export default function Profile() {
         <RankSection rank={rank} totalWorkouts={totalWorkouts} />
       </GlassCard>
 
-      <GlassCard>
+      <GlassCard className="mb-5">
         <div className="flex items-center gap-2 mb-3">
           <Music size={18} className="text-chocolate-700" />
           <h3 className="text-base font-serif text-chocolate-900">Музыка для растяжки</h3>
@@ -89,6 +97,24 @@ export default function Profile() {
           title="Яндекс Музыка — Растяжка"
         />
       </GlassCard>
+
+      <GlassCard>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-chocolate-900">Начать заново</p>
+            <p className="text-xs text-latte-600 font-light mt-0.5">Сбросить весь прогресс и начать 30-дневную программу с первого дня</p>
+          </div>
+          <button
+            onClick={() => setShowReset(true)}
+            className="ml-4 flex-shrink-0 p-2.5 rounded-2xl bg-red-50 text-red-400 hover:bg-red-100 transition-colors active:opacity-70">
+            <RotateCcw size={18} />
+          </button>
+        </div>
+      </GlassCard>
+
+      {showReset && (
+        <ResetConfirm onConfirm={handleReset} onCancel={() => setShowReset(false)} />
+      )}
     </div>
   )
 }
