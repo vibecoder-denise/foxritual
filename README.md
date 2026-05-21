@@ -1,73 +1,152 @@
-# React + TypeScript + Vite
+# 🦊 FoxRitual
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Персональное wellness-приложение для 30-дневной программы пилатеса, ежедневных ритуалов и дневника настроения.
 
-Currently, two official plugins are available:
+> Создано на React + TypeScript + Vite. Работает без бэкенда — все данные хранятся локально в браузере.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Функциональность
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Раздел | Описание |
+|---|---|
+| **Главная** | Сводка дня: прогресс ритуалов, следующая тренировка, быстрые ссылки |
+| **Тренировка** | 30-дневная программа пилатеса с видео, таймером и сеткой прогресса |
+| **Планер** | Ежедневные ритуалы с чекбоксами и календарём выполнения |
+| **Дневник** | Запись настроения с эмодзи, оценкой дня и заметками до/после |
+| **Рецепты** | Рецепты в стиле clean eating с фильтрами по категориям |
+| **Профиль** | Статистика, система рангов, плейлист, сброс прогресса |
 
-## Expanding the ESLint configuration
+### Дополнительно
+- **Онбординг** — приветственный экран с вводом имени при первом запуске
+- **«Что нового»** — шторка с обновлениями при каждом крупном релизе
+- **Система рангов** — 6 уровней от «Новичок» до «Лисичка Фокс» (30 дней)
+- **PWA** — устанавливается на главный экран телефона как приложение
+- **Сброс прогресса** — начать программу заново прямо из профиля
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+---
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Стек
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- **React 19** + **TypeScript**
+- **Vite 8**
+- **Tailwind CSS** с кастомной палитрой (cream, chocolate, gold, latte, khaki)
+- **React Router v7**
+- **lucide-react** — иконки
+- **localStorage** — хранение данных без бэкенда (префикс `foxritual_`)
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+---
+
+## Структура проекта
+
+```
+src/
+├── components/        # Переиспользуемые компоненты
+│   ├── GlassCard.tsx
+│   ├── TabBar.tsx
+│   ├── StatCard.tsx
+│   ├── RankSection.tsx
+│   ├── WhatsNew.tsx
+│   ├── ResetConfirm.tsx
+│   └── ...
+├── pages/             # Страницы приложения
+│   ├── Home.tsx
+│   ├── Workout.tsx
+│   ├── Planner.tsx
+│   ├── Diary.tsx
+│   ├── Recipes.tsx
+│   ├── Profile.tsx
+│   └── Onboarding.tsx
+├── hooks/             # Кастомные хуки
+│   ├── useStreak.ts
+│   ├── useHabits.ts
+│   ├── useDiary.ts
+│   ├── useWorkoutLogs.ts
+│   └── useProfileStats.ts
+├── lib/               # Утилиты
+│   ├── storage.ts     # localStorage API
+│   ├── ranks.ts       # Система рангов
+│   └── calendarUtils.ts
+└── data/              # Контент (тренировки, рецепты, ритуалы)
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Запуск локально
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+# Установить зависимости
+npm install
+
+# Запустить dev-сервер
+npm run dev
+
+# Проверить соблюдение стандартов кода
+npm run check
 ```
+
+Приложение откроется на `http://localhost:5000`.
+
+---
+
+## Хранилище данных
+
+Все данные хранятся в `localStorage` браузера. Бэкенд и база данных не нужны.
+
+| Ключ | Содержимое |
+|---|---|
+| `foxritual_profile` | Имя и дата начала программы |
+| `foxritual_workouts` | Завершённые тренировки |
+| `foxritual_habits` | Отметки ритуалов по датам |
+| `foxritual_diary` | Записи дневника настроения |
+| `foxritual_streak` | Текущая серия дней подряд |
+| `foxritual_whats_new_seen_v` | Версия последнего просмотренного «Что нового» |
+
+---
+
+## Система рангов
+
+```
+Новичок  →  Начинающая (3 дня)  →  Любительница (7)  →
+Девушка дисциплины (14)  →  Богиня ритуалов (21)  →  Лисичка Фокс (30)
+```
+
+---
+
+## Стандарты кода
+
+Проект следует правилам из `AGENTS.md` — документа для AI-ассистентов (Claude, Cursor и др.).
+
+Автоматическая проверка 7 правил:
+
+```bash
+npm run check
+```
+
+Правила:
+1. Файл ≤ 150 строк
+2. Пропсы компонента ≤ 5
+3. Нет импортов `storage` в `components/` и `pages/`
+4. Не более 1 `useEffect` на файл
+5. Не-JSX функции ≤ 20 строк
+6. Нейминг: компоненты → `PascalCase.tsx`, хуки → `usePascalCase.ts`, lib → `camelCase.ts`
+7. Нет типа `any`
+
+---
+
+## Деплой
+
+Приложение статическое — подходит любой хостинг.
+
+**Vercel** (рекомендуется):
+1. Подключи GitHub-репозиторий на [vercel.com](https://vercel.com)
+2. Framework preset: **Vite**
+3. Нажми Deploy
+
+**Replit Deploy** — одна кнопка прямо из редактора.
+
+---
+
+## История изменений
+
+Подробный лог всех версий — в [CHANGELOG.md](./CHANGELOG.md).
