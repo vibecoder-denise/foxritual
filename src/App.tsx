@@ -9,6 +9,7 @@ import Diary from './pages/Diary'
 import Recipes from './pages/Recipes'
 import Profile from './pages/Profile'
 import Onboarding from './pages/Onboarding'
+import WhatsNew, { shouldShowWhatsNew } from './components/WhatsNew'
 
 function hasCompletedOnboarding(): boolean {
   const profile = lsGet<{ name?: string } | null>('profile', null)
@@ -17,9 +18,15 @@ function hasCompletedOnboarding(): boolean {
 
 export default function App() {
   const [onboarded, setOnboarded] = useState(hasCompletedOnboarding)
+  const [showWhatsNew, setShowWhatsNew] = useState(() => onboarded && shouldShowWhatsNew())
+
+  function handleOnboardingComplete() {
+    setOnboarded(true)
+    setShowWhatsNew(shouldShowWhatsNew())
+  }
 
   if (!onboarded) {
-    return <Onboarding onComplete={() => setOnboarded(true)} />
+    return <Onboarding onComplete={handleOnboardingComplete} />
   }
 
   return (
@@ -35,6 +42,7 @@ export default function App() {
         </Routes>
       </main>
       <TabBar />
+      {showWhatsNew && <WhatsNew onClose={() => setShowWhatsNew(false)} />}
     </div>
   )
 }
